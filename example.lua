@@ -1,6 +1,6 @@
 --[[
     URUS — demo that reproduces the reference menu.
-    Replace n1xvare/URUS-UI with your GitHub repository (see README).
+    Repository: github.com/n1xvare/URUS-UI
     Callbacks only print values: wire them to your own code.
 ]]
 local REPO = "https://raw.githubusercontent.com/n1xvare/URUS-UI/main/"
