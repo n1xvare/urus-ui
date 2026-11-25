@@ -9,7 +9,7 @@
 ]]
 
 local URUS = {
-    Version = "1.0.3",
+    Version = "1.0.4",
     Flags = {},
     Options = {},
     Windows = {},
@@ -356,14 +356,34 @@ function Acrylic.new(frame, radius, scaleFn, ref)
     self.Body.Size = Vector3.new(1, 1, 0)
     self.Mesh.Offset = Vector3.new(0, 0, -0.000001)
 
-    self.Conn = RunService.RenderStepped:Connect(function() self:Update() end)
+    -- run right AFTER the camera has moved this frame, otherwise the glass lags one frame behind
+    -- the camera and slides off the window
+    self.BindName = "URUS_Acrylic_" .. tostring(math.random(1, 1e6))
+    local prio = ((Enum.RenderPriority.Camera.Value) or 200) + 1
+    local ok = pcall(function()
+        RunService:BindToRenderStep(self.BindName, prio, function() self:Update() end)
+    end)
+    if not ok then
+        self.BindName = nil
+        self.Conn = RunService.RenderStepped:Connect(function() self:Update() end)
+    end
     return self
 end
 
 function Acrylic:SetEnabled(v)
     self.Enabled = v
-    self.DOF.Enabled = v
-    for _, x in ipairs(self.Parts) do x.p.Transparency = v and 0.98 or 1 end
+    self.DOF.Enabled = v and not self.Debug
+    for _, x in ipairs(self.Parts) do x.p.Transparency = v and (self.Debug and 0.5 or 0.98) or 1 end
+end
+
+-- debug: paint the glass plane red so you can see exactly where the blur is placed
+function Acrylic:SetDebug(v)
+    self.Debug = v
+    for _, x in ipairs(self.Parts) do
+        x.p.Material = v and Enum.Material.SmoothPlastic or Enum.Material.Glass
+        x.p.Color = v and Color3.fromRGB(255, 0, 0) or Theme.Black
+    end
+    self:SetEnabled(self.Enabled)
 end
 
 function Acrylic:Update()
@@ -398,6 +418,7 @@ end
 
 function Acrylic:Destroy()
     if self.Conn then self.Conn:Disconnect() end
+    if self.BindName then pcall(function() RunService:UnbindFromRenderStep(self.BindName) end) end
     self.Folder:Destroy()
     self.DOF:Destroy()
 end
@@ -2129,7 +2150,7 @@ function Window:SetVisible(v)
     self:ClosePopups()
     if v then
         self.Holder.Visible = true
-        if self.Acrylic then self.Acrylic:SetEnabled(true) end
+        if self.Acrylic and self.AcrylicOn ~= false then self.Acrylic:SetEnabled(true) end
         Tween(self.Main, 0.35, { GroupTransparency = 0 })
         Tween(self.Shadow, 0.45, { ImageTransparency = 0.3 })
         Tween(self.AnimScale, 0.5, { Value = 1 }, Enum.EasingStyle.Back)
@@ -2146,6 +2167,21 @@ function Window:SetVisible(v)
     end
 end
 function Window:Toggle() self:SetVisible(not self.Visible) end
+
+-- turn the glass blur on/off at runtime
+function Window:SetAcrylic(v)
+    if v and not self.Acrylic then
+        local ok, acr = pcall(Acrylic.new, self.Main, L.Radius, function() return self.UIScale.Scale end, self.Overlay)
+        if ok then self.Acrylic = acr else warn("[URUS] acrylic failed: " .. tostring(acr)) return end
+    end
+    if self.Acrylic then self.Acrylic:SetEnabled(v and self.Visible) end
+    self.AcrylicOn = v
+    Tween(self.Main, 0.3, { BackgroundTransparency = v and Theme.WindowT or Theme.WindowSolidT })
+end
+
+function Window:SetAcrylicDebug(v)
+    if self.Acrylic then self.Acrylic:SetDebug(v) end
+end
 
 function Window:_MobileButton()
     local b = New("TextButton", { Name = "MobileToggle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 48, 0, 90),

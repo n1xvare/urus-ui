@@ -256,6 +256,10 @@ do
     c = M:Module({ Title = "Profile avatar", Icon = "image", Tag = "Media", TagIcon = "image", Toggle = false,
         Description = "Images and GIFs are loaded from GitHub." })
     c:Gif({ Image = "gif/orb.png", Frames = 30, Columns = 6, FrameSize = 128, FPS = 30, Height = 130 })
+    c = M:Module({ Title = "Glass blur", Icon = "sparkles", Tag = "Window", TagIcon = "layers", Default = true,
+        Description = "Blur the game behind the window.", Callback = function(on) Window:SetAcrylic(on) end })
+    c:Checkbox({ Title = "Show blur area (debug)", Default = false, Callback = function(on) Window:SetAcrylicDebug(on) end })
+    c:Note({ Text = "Debug paints the blur area red: it must match the window exactly." })
     c = M:Module({ Title = "Config", Icon = "bookmark", Tag = "Storage", TagIcon = "folder", Toggle = false,
         Description = "Save or load every setting." })
     c:Button({ Title = "Save config", Callback = function() URUS:SaveConfig("default"); URUS:Notify({ Title = "Config", Content = "Saved.", Icon = "check" }) end })
