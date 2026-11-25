@@ -326,8 +326,8 @@ end
 local Acrylic = {}
 Acrylic.__index = Acrylic
 
-function Acrylic.new(frame, radius, scaleFn)
-    local self = setmetatable({ Frame = frame, Radius = radius, ScaleFn = scaleFn, Enabled = true, Parts = {} }, Acrylic)
+function Acrylic.new(frame, radius, scaleFn, ref)
+    local self = setmetatable({ Frame = frame, Radius = radius, ScaleFn = scaleFn, Ref = ref, Enabled = true, Parts = {} }, Acrylic)
     local cam = workspace.CurrentCamera
     self.DOF = New("DepthOfFieldEffect", {
         Name = "URUS_Blur", FarIntensity = 0, FocusDistance = 51.6, InFocusRadius = 50, NearIntensity = 1, Parent = Lighting,
@@ -373,6 +373,16 @@ function Acrylic:Update()
     if self.Folder.Parent ~= cam then self.Folder.Parent = cam end
     local pos, size = self.Frame.AbsolutePosition, self.Frame.AbsoluteSize
     if size.X < 4 or size.Y < 4 then return end
+    -- GUI coords -> viewport coords. If the ScreenGui ends up inside a container that keeps the
+    -- top-bar inset (some gethui() implementations), the GUI area is shorter than the viewport:
+    -- shift by the difference, otherwise the blur slides up above the window.
+    local vp = cam.ViewportSize
+    local area = self.Ref and self.Ref.AbsoluteSize
+    local insetY = 0
+    if area and area.Y > 0 then insetY = math.max(0, vp.Y - area.Y) end
+    local shrink = 1.5 -- keep the glass strictly inside the window edge
+    pos = Vector2.new(pos.X + shrink, pos.Y + insetY + shrink)
+    size = Vector2.new(size.X - shrink * 2, size.Y - shrink * 2)
     local dist = 0.001
     local function W(x, y)
         local ray = cam:ViewportPointToRay(x, y, 0)
@@ -702,7 +712,7 @@ function URUS:CreateWindow(o)
 
     -------------------------------------------------- acrylic
     if acrylicOn then
-        local ok, acr = pcall(Acrylic.new, main, L.Radius, function() return self.UIScale.Scale end)
+        local ok, acr = pcall(Acrylic.new, main, L.Radius, function() return self.UIScale.Scale end, self.Overlay)
         if ok then self.Acrylic = acr else main.BackgroundTransparency = Theme.WindowSolidT end
     end
 
