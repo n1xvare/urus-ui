@@ -491,7 +491,7 @@ function URUS:CreateWindow(o)
     if o.Theme then for k, v in pairs(o.Theme) do Theme[k] = v end end
     if o.Accent then Theme.Accent = o.Accent end
 
-    Assets.Preload({ "icons.png", "stripes.png", "glow.png", "shadow.png", "checker.png" })
+    Assets.Preload({ "icons.png", "stripes.png", "glow.png", "shadow.png", "checker.png", "arc.png" })
 
     local acrylicOn = o.Acrylic ~= false and not URUS.Headless
 
@@ -745,6 +745,15 @@ function Window:_BuildArc()
     local ux = ((A.X ^ 2 + A.Y ^ 2) * (B.Y - C.Y) + (B.X ^ 2 + B.Y ^ 2) * (C.Y - A.Y) + (C.X ^ 2 + C.Y ^ 2) * (A.Y - B.Y)) / d
     local uy = ((A.X ^ 2 + A.Y ^ 2) * (C.X - B.X) + (B.X ^ 2 + B.Y ^ 2) * (A.X - C.X) + (C.X ^ 2 + C.Y ^ 2) * (B.X - A.X)) / d
     local r = math.sqrt((A.X - ux) ^ 2 + (A.Y - uy) ^ 2)
+    -- smooth pre-rendered arc (assets/arc.png, 2x density) – rotated frames look jagged in Roblox
+    local img = Assets.Get("arc.png")
+    if img ~= "" then
+        New("ImageLabel", {
+            Name = "Arc", BackgroundTransparency = 1, Image = img, ScaleType = Enum.ScaleType.Stretch,
+            Position = UDim2.fromOffset(139, 52), Size = UDim2.fromOffset(106, 454), Parent = self.Main,
+        })
+        return
+    end
     local arc = New("Frame", { Name = "Arc", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = self.Main })
     local y0, y1, N = L.TopH + 8, L.H - L.FootH - 6, 56
     local function pt(y)

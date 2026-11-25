@@ -16,6 +16,7 @@
    assets/glow.png
    assets/shadow.png
    assets/checker.png
+   assets/arc.png
    assets/gif/orb.png
    ```
 3. Ссылки в `example.lua` уже указывают на `n1xvare/URUS-UI`.
