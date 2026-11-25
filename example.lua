@@ -5,7 +5,8 @@
 ]]
 local REPO = "https://raw.githubusercontent.com/n1xvare/URUS-UI/main/"
 
-local URUS = loadstring(game:HttpGet(REPO .. "URUS.lua"))()
+-- "?t=" skips the 5-minute GitHub raw cache, so the newest version is always loaded
+local URUS = loadstring(game:HttpGet(REPO .. "URUS.lua?t=" .. tostring(os.time())))()
 
 local Window = URUS:CreateWindow({
     Title = "Features",

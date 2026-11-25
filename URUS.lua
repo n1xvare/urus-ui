@@ -9,7 +9,7 @@
 ]]
 
 local URUS = {
-    Version = "1.0.0",
+    Version = "1.0.3",
     Flags = {},
     Options = {},
     Windows = {},
@@ -351,10 +351,10 @@ function Acrylic.new(frame, radius, scaleFn, ref)
         table.insert(self.Parts, { p = p, m = m })
         return p, m
     end
-    self.H = { part(Enum.MeshType.Brick) }
-    self.V = { part(Enum.MeshType.Brick) }
-    self.C = {}
-    for i = 1, 4 do self.C[i] = { part(Enum.MeshType.Cylinder) } end
+    -- one flat glass plane right in front of the camera (same setup as Fluent's acrylic)
+    self.Body, self.Mesh = part(Enum.MeshType.Brick)
+    self.Body.Size = Vector3.new(1, 1, 0)
+    self.Mesh.Offset = Vector3.new(0, 0, -0.000001)
 
     self.Conn = RunService.RenderStepped:Connect(function() self:Update() end)
     return self
@@ -380,7 +380,7 @@ function Acrylic:Update()
     local area = self.Ref and self.Ref.AbsoluteSize
     local insetY = 0
     if area and area.Y > 0 then insetY = math.max(0, vp.Y - area.Y) end
-    local shrink = 1.5 -- keep the glass strictly inside the window edge
+    local shrink = 3 -- keep the glass strictly inside the window edge (corners are rounded)
     pos = Vector2.new(pos.X + shrink, pos.Y + insetY + shrink)
     size = Vector2.new(size.X - shrink * 2, size.Y - shrink * 2)
     local dist = 0.001
@@ -392,17 +392,8 @@ function Acrylic:Update()
     local width, height = (tr - tl).Magnitude, (tr - br).Magnitude
     local center = (tl + br) / 2
     local cf = cam.CFrame
-    local base = CFrame.fromMatrix(center, cf.XVector, cf.YVector, cf.ZVector)
-    local r = self.Radius * (self.ScaleFn and self.ScaleFn() or 1) * width / size.X
-    self.H[1].CFrame = base; self.H[2].Scale = Vector3.new(width, math.max(0, height - 2 * r), 0)
-    self.V[1].CFrame = base; self.V[2].Scale = Vector3.new(math.max(0, width - 2 * r), height, 0)
-    local sx, sy = width / 2 - r, height / 2 - r
-    local corners = { { -sx, sy }, { sx, sy }, { -sx, -sy }, { sx, -sy } }
-    for i, c in ipairs(corners) do
-        local p = (base * CFrame.new(c[1], c[2], 0)).Position
-        self.C[i][1].CFrame = CFrame.fromMatrix(p, cf.ZVector, cf.YVector)
-        self.C[i][2].Scale = Vector3.new(0, 2 * r, 2 * r)
-    end
+    self.Body.CFrame = CFrame.fromMatrix(center, cf.XVector, cf.YVector, cf.ZVector)
+    self.Mesh.Scale = Vector3.new(width, height, 0)
 end
 
 function Acrylic:Destroy()
@@ -2227,4 +2218,5 @@ function URUS:LoadConfig(name)
     return true
 end
 
+print("[URUS] loaded v" .. URUS.Version)
 return URUS

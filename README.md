@@ -22,7 +22,7 @@
 3. Ссылки в `example.lua` уже указывают на `n1xvare/URUS-UI`.
 4. Запусти в инжекторе:
    ```lua
-   loadstring(game:HttpGet("https://raw.githubusercontent.com/n1xvare/URUS-UI/main/example.lua"))()
+   loadstring(game:HttpGet("https://raw.githubusercontent.com/n1xvare/URUS-UI/main/example.lua?t=" .. os.time()))()
    ```
 
 При первом запуске картинки скачиваются с GitHub (`HttpGet` → `writefile` → `getcustomasset`) и кешируются в папке инжектора `workspace/URUS/assets/v1/`. Если ты обновил картинки, увеличь `AssetsVersion` в `CreateWindow`, и они скачаются заново.
