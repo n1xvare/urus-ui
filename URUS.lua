@@ -9,7 +9,7 @@
 ]]
 
 local URUS = {
-    Version = "1.0.4",
+    Version = "1.0.5",
     Flags = {},
     Options = {},
     Windows = {},
@@ -393,19 +393,15 @@ function Acrylic:Update()
     if self.Folder.Parent ~= cam then self.Folder.Parent = cam end
     local pos, size = self.Frame.AbsolutePosition, self.Frame.AbsoluteSize
     if size.X < 4 or size.Y < 4 then return end
-    -- GUI coords -> viewport coords. If the ScreenGui ends up inside a container that keeps the
-    -- top-bar inset (some gethui() implementations), the GUI area is shorter than the viewport:
-    -- shift by the difference, otherwise the blur slides up above the window.
-    local vp = cam.ViewportSize
-    local area = self.Ref and self.Ref.AbsoluteSize
-    local insetY = 0
-    if area and area.Y > 0 then insetY = math.max(0, vp.Y - area.Y) end
+    -- AbsolutePosition is ALWAYS measured from below the Roblox top bar, even with IgnoreGuiInset = true
+    -- (an element at the very top reads Y = -36 / -58). ScreenPointToRay uses exactly that space,
+    -- so no manual inset maths here (ViewportPointToRay shifted the blur up by the top-bar height).
     local shrink = 3 -- keep the glass strictly inside the window edge (corners are rounded)
-    pos = Vector2.new(pos.X + shrink, pos.Y + insetY + shrink)
+    pos = Vector2.new(pos.X + shrink, pos.Y + shrink)
     size = Vector2.new(size.X - shrink * 2, size.Y - shrink * 2)
     local dist = 0.001
     local function W(x, y)
-        local ray = cam:ViewportPointToRay(x, y, 0)
+        local ray = cam:ScreenPointToRay(x, y, 0)
         return ray.Origin + ray.Direction * dist
     end
     local tl, tr, br = W(pos.X, pos.Y), W(pos.X + size.X, pos.Y), W(pos.X + size.X, pos.Y + size.Y)
@@ -1547,7 +1543,7 @@ function Card:Dropdown(o)
         local itemH, n = 24, #el.Options
         local maxH = math.min(n, 8) * itemH + 8
         local scale = w.UIScale.Scale
-        local ap, as = box.AbsolutePosition, box.AbsoluteSize
+        local ap, as = w:_Rel(box), box.AbsoluteSize
         local pop = New("CanvasGroup", {
             Name = "DropdownPopup", Position = UDim2.fromOffset(ap.X, ap.Y + as.Y + 4 * scale), Size = UDim2.fromOffset(as.X / scale, 0),
             BackgroundColor3 = Theme.Popup, BackgroundTransparency = Theme.PopupT, GroupTransparency = 1, ZIndex = 5, Parent = w.Overlay,
@@ -1767,7 +1763,7 @@ function Card:ColorPicker(o)
 
     local function open()
         local scale = w.UIScale.Scale
-        local ap, as = sw.AbsolutePosition, sw.AbsoluteSize
+        local ap, as = w:_Rel(sw), sw.AbsoluteSize
         local vp = w.Gui.AbsoluteSize
         local PW, PH = 184, 252
         local x = ap.X + as.X + 12 * scale
@@ -1983,6 +1979,12 @@ Card.Gif = function(self, o) o = o or {}; o.Gif = true; return self:Media(o) end
 ------------------------------------------------------------------------
 -- popups
 ------------------------------------------------------------------------
+-- position of a GUI object inside the overlay layer (AbsolutePosition carries the top-bar offset,
+-- subtracting the overlay's own AbsolutePosition cancels it out)
+function Window:_Rel(obj)
+    return obj.AbsolutePosition - self.Overlay.AbsolutePosition
+end
+
 function Window:_OpenPopup(p)
     self:ClosePopups()
     self.ActivePopup = p
@@ -2001,7 +2003,7 @@ function Window:_ToggleBell()
     if self.ActivePopup and self.ActivePopup.Owner == "bell" then self:ClosePopups() return end
     self.BellDot.Visible = false
     local scale = self.UIScale.Scale
-    local ap, as = self.BellButton.AbsolutePosition, self.BellButton.AbsoluteSize
+    local ap, as = self:_Rel(self.BellButton), self.BellButton.AbsoluteSize
     local PW = 260
     local items = {}
     for i = #URUS.History, math.max(1, #URUS.History - 4), -1 do table.insert(items, URUS.History[i]) end
